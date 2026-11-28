@@ -1,0 +1,9 @@
+{
+  "appId": "com.prylostor.app",
+  "appName": "Prylo",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.prylostor.com",
+    "cleartext": false
+  }
+}
