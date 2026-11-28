@@ -23,13 +23,56 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Python & Pillow
+        run: |
+          pip install pillow
+
       - name: Create Capacitor Android Project
         run: |
           mkdir -p www
           echo "<h1>Prylo</h1>" > www/index.html
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/splash-screen@6
           npx cap add android
+
+      - name: Generate App Icons & Splash Screen from Prylo logo
+        run: |
+          python3 -c '
+          from PIL import Image
+          import os
+
+          src = "Prylo_1024x1024-2.png"
+          if not os.path.exists(src):
+              print("Prylo_1024x1024-2.png not found")
+              exit(0)
+
+          img = Image.open(src).convert("RGBA")
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+          for folder, size in sizes.items():
+              out_dir = f"android/app/src/main/res/{folder}"
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(f"{out_dir}/ic_launcher.png")
+              resized.save(f"{out_dir}/ic_launcher_round.png")
+              resized.save(f"{out_dir}/ic_launcher_foreground.png")
+
+          splash_dir = "android/app/src/main/res/drawable"
+          os.makedirs(splash_dir, exist_ok=True)
+          bg = Image.new("RGBA", (1080, 1920), (217, 138, 60, 255))
+          logo_small = img.resize((480, 480), Image.Resampling.LANCZOS)
+          bg.paste(logo_small, ((1080 - 480) // 2, (1920 - 480) // 2), logo_small)
+          bg.convert("RGB").save(f"{splash_dir}/splash.png")
+          '
+
+      - name: Sync Capacitor
+        run: |
           npx cap sync android
 
       - name: Build APK
